@@ -1,0 +1,87 @@
+# Git ignore file for TN Election Results - 2021 project
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# ChromaDB (generated at runtime)
+chroma_db/
+*.db
+
+# Generated files
+*.log
+evaluation_report.json
+rebuild_status.log
+rebuild_output.txt
+rebuild_log.txt
+
+# Gradio cache
+gradio_cached_examples/
+*.gradio_cached_examples/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Model caches
+*.pt
+*.pth
+models/
+huggingface_cache/
+
+# Node (if any frontend build tools)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Certificates and keys
+*.pem
+*.key
+*.crt
+
+# OS specific
+Thumbs.db
+.windows-build-tools/
+
+# Streamlit
+.streamlit/
+
+# macOS
+.DS_Store

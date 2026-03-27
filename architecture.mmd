@@ -1,0 +1,137 @@
+graph TB
+    subgraph Input["🎯 INPUT LAYER"]
+        User["👤 User Question<br/>e.g., 'Who won in Madurai?'"]
+    end
+    
+    subgraph UILayer["🖥️ UI LAYER - Gradio 6.10.0"]
+        GradioUI["<b>Web Interface</b><br/>• Gradio 6.10.0<br/>• Port: 7870<br/>• Local & Remote<br/>• Real-time Updates"]
+    end
+    
+    subgraph DataPrep["📚 DATA PREPARATION - pipeline/data_prep.py"]
+        PDFParse["<b>PDF Parser</b><br/>Tier 1: pdfplumber<br/>Tier 2: pypdf fallback<br/>→ Extract 99 pages"]
+        Chunking["<b>Semantic Chunking</b><br/>1000-char chunks<br/>200-char overlap<br/>→ 372 chunks"]
+        MetaExtract["<b>Metadata Extraction</b><br/>• Constituencies (224)<br/>• Candidates<br/>• Vote shares"]
+        Embedding["<b>Embedding Generation</b><br/>Sentence-Transformers<br/>all-MiniLM-L6-v2<br/>→ 384-dim vectors"]
+        Storage["<b>ChromaDB Storage</b><br/>5.36 MB vector DB<br/>Cosine similarity<br/>Collection: election_documents"]
+    end
+    
+    subgraph LangGraph["🤖 AGENTIC WORKFLOW - pipeline/agent.py"]
+        Entry["<b>[1] ENTRY NODE</b><br/>Initialize LLM context<br/>Set up conversation state<br/>Create RAGState object"]
+        
+        Retrieve["<b>[2] RETRIEVE NODE</b><br/>• Detect query type<br/>• Fuzzy match location<br/>• Hybrid search<br/>→ Output: Top-5 chunks"]
+        
+        Generate["<b>[3] GENERATE NODE</b><br/>• Try factual extraction<br/>• Parse winner/runner-up<br/>• Fallback: LLM generation<br/>→ Output: Answer"]
+        
+        Reflect["<b>[4] REFLECT NODE</b><br/>• Evaluate answer quality<br/>• Score: 0.0-1.0<br/>• Check: relevance, groundedness<br/>→ Output: Reflection score"]
+        
+        Decision["<b>CONDITIONAL ROUTING</b><br/>Score ≥ 0.75?<br/>OR<br/>Iterations ≥ 3?"]
+        
+        Output["<b>[5] OUTPUT NODE</b><br/>• Format final answer<br/>• Add correction notes<br/>• Return complete response"]
+    end
+    
+    subgraph HybridSearch["🔍 HYBRID SEARCH - pipeline/rag_tools.py"]
+        Semantic["<b>Semantic Search (45%)</b><br/>ChromaDB Vector Query<br/>Cosine Similarity<br/>Concept matching"]
+        BM25["<b>Keyword Search (35%)</b><br/>BM25 Algorithm<br/>k1=1.5, b=0.75<br/>Term frequency matching"]
+        Location["<b>Location Matching (20%)</b><br/>Constituency boost<br/>Exact name matching<br/>Metadata filter"]
+        Combine["<b>Score Combination</b><br/>Final = 0.45S + 0.35K + 0.2L<br/>Weighted average<br/>Top-5 results"]
+    end
+    
+    subgraph TypeCorrection["✏️ TYPO CORRECTION - pipeline/agent.py"]
+        FuzzyMatch["<b>4-Factor Matching</b><br/>1. Char similarity (%)<br/>2. Levenshtein distance<br/>3. Soundalike match<br/>4. Context awareness"]
+        ConfScore["<b>Confidence Scoring</b><br/>Weighted combination<br/>Threshold: 90%<br/>Auto-correct if high"]
+    end
+    
+    subgraph LLM["🧠 LLM INTEGRATION - LangChain"]
+        Gemini["<b>Google Gemini 1.5 Flash</b><br/>• Generation<br/>• Self-reflection<br/>• Typo understanding<br/>• Fast (2-5s)"]
+    end
+    
+    subgraph Evaluation["📊 EVALUATION - eval/evaluation.py"]
+        Metrics["<b>LLM-as-Judge Metrics</b><br/>• Context Precision: 95%+<br/>• Faithfulness: 98%+<br/>• Relevance: 92%+<br/>• Overall Quality"]
+    end
+    
+    subgraph Output["📤 OUTPUT LAYER"]
+        FinalOutput["<b>Complete Response</b><br/>• Final Answer<br/>• Tool Calls Log<br/>• Retrieved Context<br/>• Reflection Score<br/>• Iteration Count"]
+    end
+    
+    subgraph TechStack["⚙️ TECHNOLOGY STACK"]
+        Tech["<b>Core Technologies</b><br/>Python 3.13.6 | LangChain 0.1.0+<br/>LangGraph 0.0.30+ | ChromaDB 0.4.0+<br/>Sentence-Transformers 2.3.0+<br/>Pydantic 2.5.0+ | pdfplumber + pypdf"]
+    end
+    
+    %% User to UI
+    User -->|Input| GradioUI
+    
+    %% Data Preparation Pipeline
+    PDFParse -->|99 pages| Chunking
+    Chunking -->|372 chunks| MetaExtract
+    MetaExtract -->|Rich chunks| Embedding
+    Embedding -->|Vectors| Storage
+    
+    %% UI to Agent
+    GradioUI -->|Display| FinalOutput
+    
+    %% User Question to Agent
+    User -->|Initialize| Entry
+    
+    %% 5-Node Pipeline Flow
+    Entry -->|Init state| Retrieve
+    Retrieve -->|Query + Strategy| HybridSearch
+    HybridSearch -->|Search| Semantic
+    HybridSearch -->|Search| BM25
+    HybridSearch -->|Boost| Location
+    Semantic --> Combine
+    BM25 --> Combine
+    Location --> Combine
+    Combine -->|Top-5 chunks| Retrieve
+    Retrieve -->|Typo check| TypeCorrection
+    FuzzyMatch --> ConfScore
+    ConfScore -->|Corrected query| Generate
+    Retrieve -->|Chunks + Query| Generate
+    Generate -->|Candidate answer| Reflect
+    Reflect -->|Evaluate| Gemini
+    Gemini -->|Score + Feedback| Reflect
+    Reflect -->|Score| Decision
+    Decision -->|Score < 0.75 & iterations < 3| Generate
+    Decision -->|Score >= 0.75 OR max iterations| Output
+    Output -->|Package answer| FinalOutput
+    
+    %% Storage Access
+    Storage -->|Vector search| Semantic
+    Storage -->|Chunk retrieval| BM25
+    Storage -->|Metadata| Location
+    
+    %% LLM Integration
+    Generate -->|Generate answer| Gemini
+    Reflect -->|Evaluate quality| Gemini
+    TypeCorrection -->|Understand intent| Gemini
+    
+    %% Evaluation
+    FinalOutput -->|Test on questions| Evaluation
+    Evaluation -->|Measure accuracy| Metrics
+    
+    %% Tech Stack Reference
+    Entry -.->|Built with| Tech
+    Retrieve -.->|Built with| Tech
+    Generate -.->|Built with| Tech
+    Reflect -.->|Built with| Tech
+    Output -.->|Built with| Tech
+    
+    %% Styling
+    classDef input fill:#4CAF50,stroke:#2E7D32,stroke-width:2px,color:#fff
+    classDef ui fill:#2196F3,stroke:#1565C0,stroke-width:2px,color:#fff
+    classDef dataflow fill:#FF9800,stroke:#E65100,stroke-width:2px,color:#fff
+    classDef agent fill:#9C27B0,stroke:#6A1B9A,stroke-width:2px,color:#fff
+    classDef search fill:#00BCD4,stroke:#0097A7,stroke-width:2px,color:#fff
+    classDef llm fill:#F44336,stroke:#C62828,stroke-width:2px,color:#fff
+    classDef eval fill:#FFEB3B,stroke:#F57F17,stroke-width:2px,color:#000
+    classDef output fill:#8BC34A,stroke:#558B2F,stroke-width:2px,color:#fff
+    classDef tech fill:#607D8B,stroke:#37474F,stroke-width:2px,color:#fff
+    
+    class User input
+    class GradioUI ui
+    class PDFParse,Chunking,MetaExtract,Embedding,Storage dataflow
+    class Entry,Retrieve,Generate,Reflect,Decision,Output agent
+    class Semantic,BM25,Location,Combine,FuzzyMatch,ConfScore search
+    class Gemini llm
+    class Metrics eval
+    class FinalOutput output
+    class Tech tech
